@@ -1,35 +1,41 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class Banger : MonoBehaviour
 {
-    [SerializeField, Min(1)] private int _explositionForce;
-    [SerializeField, Min(1)] private int _explositionRadius;
-
-    private List<Rigidbody> _cubeRigidbodies = new List<Rigidbody>();
-    private List<GameObject> _cubes;
-
-    public void SetCubes(List<GameObject> cubes)
-    {
-        _cubes = new List<GameObject>(cubes);
-    }
+    [SerializeField] private float _explosionForce = 200f;
+    [SerializeField] private float _explosionRadius = 1f;
 
     public void Bang()
     {
         Vector3 positionOfBang = gameObject.transform.position;
-        GetRigidbodies();
+        List<Rigidbody> _explodableObjects = new List<Rigidbody>(GetExplodableObjects());
 
-        foreach (Rigidbody rigidbody in _cubeRigidbodies)
-            rigidbody.AddExplosionForce(_explositionForce, positionOfBang, _explositionRadius);
-
-        _cubeRigidbodies.Clear();
+        foreach (Rigidbody explodableObject in _explodableObjects)
+            explodableObject.AddExplosionForce(_explosionForce, positionOfBang, _explosionRadius);
     }
 
-    private void GetRigidbodies()
+    private List<Rigidbody> GetExplodableObjects()
     {
-        foreach (GameObject cube in _cubes)
-            _cubeRigidbodies.Add(cube.GetComponent<Rigidbody>());
+        List<Rigidbody> explodableObjects = new List<Rigidbody>();
 
-        _cubes.Clear();
+        RecalculateForceAndRadius();
+
+        Collider[] hits = Physics.OverlapSphere(gameObject.transform.position, _explosionRadius);
+
+        foreach (Collider hit in hits)
+            if (hit.attachedRigidbody != null)
+                explodableObjects.Add(hit.attachedRigidbody);
+
+        return explodableObjects;
+    }
+
+    private void RecalculateForceAndRadius()
+    {
+        float coefficient = Math.Max(GetComponent<Cube>().Scale.x, 0.00001f);
+
+        _explosionForce = _explosionForce / coefficient;
+        _explosionRadius = _explosionRadius / coefficient;
     }
 }
