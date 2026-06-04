@@ -352,7 +352,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f5dbe5b9282e3945a2d177e703bfd4e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _cubePrefab: {fileID: -1355467883341447741, guid: 05ebafc4c2e39594ebd0ad05cd54f596, type: 3}
+  _cubePrefab: {fileID: 1523706624191401932, guid: 05ebafc4c2e39594ebd0ad05cd54f596, type: 3}
   _minCubesCount: 2
   _maxCubesCountFromInspector: 6
 --- !u!1001 &981488754472005380

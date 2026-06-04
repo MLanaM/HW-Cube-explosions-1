@@ -1,13 +1,14 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class Spawner : MonoBehaviour
 {
-    [SerializeField] private Cube _cubePrefab;
+    [SerializeField] private GameObject _cubePrefab;
     [SerializeField, Range(1, 10)] private int _minCubesCount;
     [SerializeField, Range(1, 10)] private int _maxCubesCountFromInspector;
 
-    private List<Cube> _сubesForSubscribe = new List<Cube>();
+    private List<GameObject> _сubesForSubscribe = new List<GameObject>();
 
     private int _maxCubesCount => _maxCubesCountFromInspector + 1;
     private int _maxChanceOfSeparation = 100;
@@ -28,7 +29,7 @@ public class Spawner : MonoBehaviour
     {
         _сubesForSubscribe.RemoveAll(cube => cube == null);
 
-        foreach (Cube cube in _сubesForSubscribe)
+        foreach (GameObject cube in _сubesForSubscribe)
         {
             TriggerButton triggerButton = cube.GetComponent<TriggerButton>();
 
@@ -37,17 +38,15 @@ public class Spawner : MonoBehaviour
         }
     }
 
-    public void SpawnCubes(Cube cubeToDelete = null)
+    public void SpawnCubes(GameObject cubeToDelete = null)
     {
-        bool hasCubeToDelete = cubeToDelete != null;
-
         int chanceToSeparate = _maxChanceOfSeparation;
         int cubeChance = chanceToSeparate;
 
         Vector3 spawnPosition = Vector3.zero;
         Vector3 scale = new Vector3(1f, 1f, 1f);
 
-        if (hasCubeToDelete)
+        if (cubeToDelete != null)
         {
             int dividerOfChanceChanger = 2;
             float coefficientOfScaleChanger = 0.5f;
@@ -56,48 +55,49 @@ public class Spawner : MonoBehaviour
 
             scale = cubeToDelete.transform.lossyScale * coefficientOfScaleChanger;
 
-            chanceToSeparate = cubeToDelete.ChanceOfSeparation;
-            cubeChance = cubeToDelete.ChanceOfSeparation / dividerOfChanceChanger;
+            chanceToSeparate = cubeToDelete.GetComponent<Chancer>().ChanceOfSeparation;
+            cubeChance = cubeToDelete.GetComponent<Chancer>().ChanceOfSeparation / dividerOfChanceChanger;
         }
 
         if (IsSeparatable(chanceToSeparate))
         {
-            int cubeCount = GetRandomCount();
+            int cubeCount = GetRandonCount();
+            List<GameObject> сubesForBange = new List<GameObject>();
 
             for (int i = 0; i < cubeCount; i++)
             {
-                Cube newCube = GetCube(spawnPosition, scale, cubeChance);
+                GameObject newCube = GetCube(spawnPosition, scale, cubeChance);
 
                 if (newCube != null)
                 {
                     _сubesForSubscribe.Add(newCube);
+
+                    if (cubeToDelete != null)
+                        сubesForBange.Add(newCube);
                 }
             }
-        }
-        else
-        {
-            if (hasCubeToDelete)
+
+            if (сubesForBange.Any())
             {
+                cubeToDelete.GetComponent<Banger>().SetCubes(сubesForBange);
                 cubeToDelete.GetComponent<Banger>().Bang();
+                сubesForBange.Clear();
             }
         }
 
-        if (hasCubeToDelete)
-        {
+        if (cubeToDelete != null)
             _сubesForSubscribe.Remove(cubeToDelete);
-            cubeToDelete.DestroyCube();
-        }
     }
 
-    private Cube GetCube(Vector3 spawnPosition, Vector3 scale, int chanceOfSeparation)
+    private GameObject GetCube(Vector3 spawnPosition, Vector3 scale, int chanceOfSeparation)
     {
-        Cube newCube = null;
+        GameObject newCube = null;
 
         try
         {
             newCube = Instantiate(_cubePrefab, spawnPosition, Quaternion.identity);
-            newCube.SetScale(scale);
-            newCube.SetChanceOfSeparation(chanceOfSeparation);
+            newCube.GetComponent<Scaler>().SetScale(scale);
+            newCube.GetComponent<Chancer>().SetChanceOfSeparation(chanceOfSeparation);
 
             newCube.GetComponent<TriggerButton>().Touched += SpawnCubes;
 
@@ -114,7 +114,7 @@ public class Spawner : MonoBehaviour
         return newCube;
     }
 
-    private int GetRandomCount() =>
+    private int GetRandonCount() =>
         Random.Range(_minCubesCount, _maxCubesCount);
 
     private bool IsSeparatable(int cubeChance) =>

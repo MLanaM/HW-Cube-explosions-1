@@ -3,10 +3,13 @@ using UnityEngine;
 
 public class TriggerButton : MonoBehaviour
 {
-    public event Action<Cube> Touched;
+    [SerializeField] private Destruction _destruction;
+
+    public event Action<GameObject> Touched;
 
     private void OnMouseDown()
     {
-        Touched?.Invoke(gameObject.GetComponent<Cube>());
+        Touched?.Invoke(gameObject);
+        _destruction.DestroyCube();
     }
 }
